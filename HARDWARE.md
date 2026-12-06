@@ -556,7 +556,7 @@ a replaced probe means editing the list.
 | --- | --- | --- | --- | --- |
 | brewpi | 1 | 4 (pin 7) | mash tun, HLT | `28-012052b65be5`, `28-0120529d8f20` |
 | rpints | 1 | 26 (pin 37) | 3 lager kegs | `28-3c01b556f6d0`, `28-3cdd04574813`, `28-3ce80457395a` |
-| rpints | 2 | 4 (pin 7) | 6 serving keezer | `28-012052b92541`, `28-012058f936f3`, `28-012052ba8dab`, `28-012058fbceb5`, `28-012058fc2851`, `28-012052b426ca` |
+| rpints | 2 | 4 (pin 7) | 6 serving keezer | `28-012052b92541`, `28-012058f936f3`, `28-012052ba8dab`, `28-3c01b556f835` (keg 4, replaced 2026-12-06), `28-012058fc2851`, `28-012052b426ca` |
 
 **Mini XLR wiring.** The probes plug in through 3-pin mini XLR connectors,
 wired the same way on every probe. Positions are as viewed from the front of
@@ -589,10 +589,30 @@ probe visibly drops off, the sensor or its own lead is dead. Since
 December 2026 `panp.py` shows such a probe as a **dark bar** and leaves it out
 of the keezer mean, so the dash itself says which one it is.
 
+**Do not write a count to `w1_master_search`.** Its normal value is `-1`,
+search forever. Writing `1` to "force a search" replaces that with a single
+search, after which the bus never looks for new devices again until `-1` is
+written back, and a new probe plugged in afterwards stays invisible
+indefinitely while looking exactly like a dead one. Check it with
+`cat …/w1_master_search` whenever a probe that should appear does not, and
+compare `w1_master_attempts` between the two masters: a stuck counter is
+the giveaway. This cost an afternoon on 2026-12-06.
+
+**Bench-testing a probe.** The spare Uno with the one-wire scanner sketch
+(`kitt/tools/w1scan`): probe red to 5V, black to GND, yellow to D2, and a
+2.2–4.7 kΩ resistor from D2 to 5V. A good probe prints its ROM and
+temperature once a second; a dead one gives no presence pulse. The Uno
+prints the ROM bytes in wire order, the Pi reverses the six serial bytes, so
+`28-35F856B5013C01` on the Uno is `28-3c01b556f835` on the Pi. Testing
+through the probe's mini XLR plug and a spare socket proves the solder joints
+as well.
+
 **Fault log.** 2026-12-06: keezer probe 4, `28-012058fbceb5`, silent on the
-bus with the other five fine; silent again on a different terminal and on
-the lager bus in a known-good probe's connector. Sensor dead, to be
-replaced; its serial in the table above is the dead one until then.
+bus with the other five fine, on a different terminal, on the lager bus, and
+on the Uno with no presence pulse: sensor dead. Replaced by
+`28-3c01b556f835`; a second new probe, `28-3c01b5562fd2`, tested good on the
+Uno and is the spare. The afternoon's detour was the `w1_master_search`
+trap above, not the new probes.
 
 ### GPIO, `rpints`
 
