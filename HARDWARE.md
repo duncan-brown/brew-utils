@@ -767,8 +767,9 @@ loosely in their holders; reseat all four when one is opened. The test
 that separates key from shared wiring is to drive the other two lamp pins
 (GPIO 20, 12) high for a few seconds from a root shell without changing mode.
 Resolved the same day by swapping in a spare `AUTO` button assembly, which
-lit at once; the original assembly is the spare now, its lamp to be reseated
-or replaced before it is trusted.
+lit at once. Its lamp measured 8 Ω cold with an intact filament, which is a
+healthy 12 V wedge lamp, so the open was in that housing's lamp holder or
+spades. The original assembly is kept separately as a suspect spare.
 
 ![The backs of the four PANP switches: Pursuit, Norm, Auto, Power](images/hw-panp-buttons-back.jpg)
 
