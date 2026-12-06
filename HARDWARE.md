@@ -558,6 +558,19 @@ a replaced probe means editing the list.
 | rpints | 1 | 26 (pin 37) | 3 lager kegs | `28-3c01b556f6d0`, `28-3cdd04574813`, `28-3ce80457395a` |
 | rpints | 2 | 4 (pin 7) | 6 serving keezer | `28-012052b92541`, `28-012058f936f3`, `28-012052ba8dab`, `28-012058fbceb5`, `28-012058fc2851`, `28-012052b426ca` |
 
+**Mini XLR wiring.** The probes plug in through 3-pin mini XLR connectors,
+wired the same way on every probe. Positions are as viewed from the front of
+the connector:
+
+| Pin | Probe wire | Signal | Position, from the front |
+| --- | --- | --- | --- |
+| 1 | red | VCC | top right |
+| 2 | black | ground | lower middle |
+| 3 | yellow | one-wire data | top left |
+
+A replacement probe must be wired to match before it goes on a bus; a probe
+with VCC and data swapped will not enumerate and can disturb the others.
+
 On rpints the **lager bus is GPIO 26 and the keezer bus GPIO 4** — the reverse
 of the order the overlays appear in `config.txt`. The kernel probed
 `onewire@1a`, GPIO 26, first and numbered it `w1_bus_master1`, which is the
