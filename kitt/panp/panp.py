@@ -73,7 +73,7 @@ LOOP_PERIOD = 0.25        # seconds between passes of the main loop
 STARTUP_SETTLE = 3        # seconds for the threads to start before the first pass
 DATABASE_EVERY = 11       # passes between RaspberryPints queries
 PROBE_PERIOD = 1          # seconds between one-wire probe reads
-PROBE_MISSES = 10         # failed reads in a row before a probe is shown as 0.0
+PROBE_MISSES = 10         # failed reads in a row before a probe is shown as missing
 BREWPI_PERIOD = 60        # seconds between BrewPi Remix polls
 SWITCHPOD_RETRY = 2       # seconds before reopening a switchpod that went away
 BRIGHTNESS_REPEATS = 3    # a brightness message is sent this many times
@@ -255,7 +255,8 @@ RPM_CIRCLE_TEMPS = [2.0, 4.0, 6.0, 8.0, 10.0,
                     62.5, 65.0, 67.5, 70.0,
                     72.5, 75.0, 77.5, 80.0]
 
-# the six tacho bars, 8 steps landing on steps 1-8, so never fully dark
+# the six tacho bars, 8 steps landing on steps 1-8, so never fully dark for a
+# probe that is reading; a probe with no reading is sent 00 and is dark
 TACHO_BAR_TEMPS = [30.0, 33.0, 36.0, 39.0, 43.0, 47.0, 48.0, 51.0]
 TACHO_BAR_VALUES = [0x20, 0x38, 0x54, 0x70, 0x90, 0xA8, 0xC4, 0xE0]
 
@@ -474,8 +475,8 @@ def get_temps(probes, q):
     A read that fails is skipped, so the display keeps the last good value:
     the one-wire line hiccups for a second now and then and every probe on it
     comes back empty together, which used to paint zeros across the dash. A
-    probe that fails PROBE_MISSES reads in a row is reported as 0.0, so one
-    that has really gone still shows.
+    probe that fails PROBE_MISSES reads in a row is reported as None, which
+    the consumers show as "no reading": a dark bar, and no part in the mean.
     """
     misses = [0] * len(probes)
     while True:
@@ -486,7 +487,6 @@ def get_temps(probes, q):
                     misses[i] += 1
                     if misses[i] < PROBE_MISSES:
                         continue
-                    temp = 0.0
                 else:
                     misses[i] = 0
                 q.put((i, temp))
@@ -839,7 +839,9 @@ class RPintsLoopHandler:
         self.keezer_q = keezer_q
         self.lager_q = lager_q
 
-        self.keezer_temps = [0.0] * len(KEEZER_PROBES)
+        # a probe with no reading is None: not yet read, or gone. it shows as a
+        # dark bar and takes no part in the statistics
+        self.keezer_temps = [None] * len(KEEZER_PROBES)
         # min, max and median are computed for a future button; nothing shows them yet
         self.keezer_max = 0.0
         self.keezer_min = 0.0
@@ -862,7 +864,7 @@ class RPintsLoopHandler:
         self.passes = 0
         self.connection = None
 
-        self.lager_temps = [0.0] * len(LAGER_PROBES)
+        self.lager_temps = [None] * len(LAGER_PROBES)
         self.total_capacity = 0.0
         self.keg_capacity = [0.0] * len(KEG_GALLONS)   # percent of each keg's starting volume
         self.keg_remaining = [0.0] * len(KEG_GALLONS)  # gallons left in each keg
@@ -941,6 +943,8 @@ class RPintsLoopHandler:
         point goes (0 none, 1 after the first digit), and the arc's step count."""
         if self.view is TachoView.LAGER_TEMP:
             t = self.lager_temps[self.view_lager]
+            if t is None:
+                return 0, 0, 0
             return digit_byte(t), 0, rpm_circle(t)
         if self.view in KEG_VIEWS:
             gallons = self.keg_remaining[self.view_keg]
@@ -981,10 +985,16 @@ class RPintsLoopHandler:
 
         for idx, temp in drain(self.keezer_q):
             self.keezer_temps[idx] = temp
-        self.keezer_min = min(self.keezer_temps)
-        self.keezer_max = max(self.keezer_temps)
-        self.keezer_mean = sum(self.keezer_temps) / float(len(self.keezer_temps))
-        self.keezer_median = statistics.median(self.keezer_temps)
+        # the statistics are over the probes that are reading; a missing one
+        # must not drag the mean down to look like a cold keezer
+        present = [t for t in self.keezer_temps if t is not None]
+        if present:
+            self.keezer_min = min(present)
+            self.keezer_max = max(present)
+            self.keezer_mean = sum(present) / float(len(present))
+            self.keezer_median = statistics.median(present)
+        else:
+            self.keezer_min = self.keezer_max = self.keezer_mean = self.keezer_median = 0.0
 
         for idx, temp in drain(self.lager_q):
             self.lager_temps[idx] = temp
@@ -998,15 +1008,19 @@ class RPintsLoopHandler:
             self.tacho.write(f">ABq{point:02X}?")
             self.tacho.write(f">ABp{digits:02X}?")
 
-            # the six probes on the six bars, and the selected reading on the arc
-            bars = "".join(f"{tacho_bar(t):02X}" for t in self.keezer_temps)
+            # the six probes on the six bars, dark for a probe with no reading,
+            # and the selected reading on the arc
+            bars = "".join("00" if t is None else f"{tacho_bar(t):02X}"
+                           for t in self.keezer_temps)
             self.tacho.write(f">AHh{bars}{arc:02X}?")
 
-            # lager temps, total capacity, keg 1 and keg 2 on dummy6
+            # lager temps, total capacity, keg 1 and keg 2 on dummy6. a lager
+            # probe with no reading is a dark bar too, which is what lager_bar
+            # gives for anything below its first step
             self.dummy.write(">GHm{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}?".format(
-                lager_bar(self.lager_temps[0]),
-                lager_bar(self.lager_temps[1]),
-                lager_bar(self.lager_temps[2]),
+                lager_bar(self.lager_temps[0] or 0.0),
+                lager_bar(self.lager_temps[1] or 0.0),
+                lager_bar(self.lager_temps[2] or 0.0),
                 keg_bar(self.total_capacity),
                 keg_bar(self.keg_capacity[0]),
                 keg_bar(self.keg_capacity[1])))
@@ -1150,7 +1164,9 @@ class BrewPiLoopHandler:
             return
 
         for idx, temp in drain(self.hot_side_q):
-            self.hot_side_temps[idx] = temp
+            # the speedo has no way to show "no reading", so a missing hot
+            # side probe reads 0.0 there, as it always has
+            self.hot_side_temps[idx] = 0.0 if temp is None else temp
 
         for idx, value in drain(self.brewpi_rmx_q):
             try:

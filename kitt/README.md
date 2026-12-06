@@ -244,8 +244,11 @@ Requires Python 3 with `pyserial`, `sdnotify`, `RPi.GPIO` and
 - A one-wire read that fails, or fails its CRC, is skipped and the display
   keeps the last good value. The hot-side line hiccups for a second every so
   often and both probes on it come back empty together, which used to paint
-  `000` on the speedo. After ten failures in a row the probe is shown as 0.0
-  so a probe that has really gone is still visible.
+  `000` on the speedo. After ten failures in a row the probe is marked as
+  having no reading: its tacho or lager bar goes dark, it drops out of the
+  keezer mean and the other statistics so one dead sensor does not pull the
+  displayed mean down, and the speedo, which has no way to show "no
+  reading", shows 0.0 for a missing hot-side probe as it always has.
 - Exception handling is deliberately broad. This is an unattended daemon with
   `Restart=no`; a probe that fails to read or a database that is down must not
   take the dashboard down with it.

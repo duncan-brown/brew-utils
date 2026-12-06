@@ -158,6 +158,12 @@ both directions. That is the boards behaving differently, not the Pi.
 | `E.G.T. °F` | keezer probe 5 |
 | `MAIN OIL PRESS` | keezer probe 6 |
 
+A keezer bar that is **completely dark** means that probe is not reading:
+either it has not reported since the Pi booted, or ten reads in a row have
+failed. A probe that is reading always lights at least its first step. A
+missing probe is also left out of the mean on the digits and arc, so one dead
+sensor does not make the keezer look cold.
+
 The six bargraphs always show all six keezer probes, whatever the digits are
 set to. Each spans 30 °F to 51 °F across its 8 steps, so solidly green is a
 keezer at serving temperature and red at the top end is too warm. Because the
