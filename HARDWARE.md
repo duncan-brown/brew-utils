@@ -558,18 +558,22 @@ a replaced probe means editing the list.
 | rpints | 1 | 26 (pin 37) | 3 lager kegs | `28-3c01b556f6d0`, `28-3cdd04574813`, `28-3ce80457395a` |
 | rpints | 2 | 4 (pin 7) | 6 serving keezer | `28-012052b92541`, `28-012058f936f3`, `28-012052ba8dab`, `28-3c01b556f835` (keg 4, replaced 2026-12-06), `28-012058fc2851`, `28-012052b426ca` |
 
-**Mini XLR wiring.** The probes plug in through 3-pin mini XLR connectors,
-wired the same way on every probe. Positions are as viewed from the front of
-the connector:
+**Mini XLR wiring.** The probes plug in through 3-pin mini XLR connectors.
+**The two buses are wired differently and their probes are not
+interchangeable.** Positions are as viewed from the front of the connector:
 
-| Pin | Probe wire | Signal | Position, from the front |
+| Pin | Position, from the front | Keezer probes and sockets | Lager probes and sockets |
 | --- | --- | --- | --- |
-| 1 | red | VCC | top right |
-| 2 | black | ground | lower middle |
-| 3 | yellow | one-wire data | top left |
+| 1 | top right | red, VCC | yellow, one-wire data |
+| 2 | lower middle | black, ground | black, ground |
+| 3 | top left | yellow, one-wire data | red, VCC |
 
-A replacement probe must be wired to match before it goes on a bus; a probe
-with VCC and data swapped will not enumerate and can disturb the others.
+A replacement probe must be wired for the bus it will live on. A probe wired
+for one bus plugged into the other has 5 V on its data pin and the data line
+on its supply: it sits silent, enumerates nowhere, and does no harm, but it
+looks exactly like a dead probe. That is why a keezer probe cannot be
+tested in a lager socket or the other way round; use the Uno tester below
+instead.
 
 On rpints the **lager bus is GPIO 26 and the keezer bus GPIO 4** — the reverse
 of the order the overlays appear in `config.txt`. The kernel probed
@@ -583,9 +587,9 @@ everything from the Pi: `cat /sys/bus/w1/devices/w1_bus_master*/w1_master_slaves
 lists what is answering, the kernel re-searches every ten seconds, and
 `dmesg | grep w1` shows every attach. A probe that is on the list but reads
 badly shows `crc=… NO`; one that is off the list is not answering at all.
-Move it to a different terminal, then to the other bus's connector in place
-of a known-good probe: if it never attaches anywhere while the swapped-out
-probe visibly drops off, the sensor or its own lead is dead. Since
+Move it to a different socket on the **same** bus, or better, put it on the
+Uno tester below, which answers in two seconds. Do not test it on the other
+bus: the two buses' plugs are wired differently, see above. Since
 December 2026 `panp.py` shows such a probe as a **dark bar** and leaves it out
 of the keezer mean, so the dash itself says which one it is.
 
@@ -608,11 +612,13 @@ through the probe's mini XLR plug and a spare socket proves the solder joints
 as well.
 
 **Fault log.** 2026-12-06: keezer probe 4, `28-012058fbceb5`, silent on the
-bus with the other five fine, on a different terminal, on the lager bus, and
-on the Uno with no presence pulse: sensor dead. Replaced by
-`28-3c01b556f835`; a second new probe, `28-3c01b5562fd2`, tested good on the
-Uno and is the spare. The afternoon's detour was the `w1_master_search`
-trap above, not the new probes.
+bus with the other five fine, on a different terminal, and on the Uno with
+no presence pulse: sensor dead. Replaced by `28-3c01b556f835`; a second new
+probe, `28-3c01b5562fd2`, tested good on the Uno and is the spare, wired for
+the keezer bus. The afternoon's detour was two things, neither of them the
+new probes: the `w1_master_search` trap above hid them on the keezer bus,
+and testing one in a lager socket hid it there too because the lager plugs
+have red and yellow swapped.
 
 ### GPIO, `rpints`
 
