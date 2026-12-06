@@ -565,6 +565,22 @@ master that holds the lager probes; `dmesg` shows it, and the wiring agrees.
 The keezer probes are the ones with `28-012…` serials, the lager probes
 `28-3c…` — a different batch, which is a handy way to tell them apart.
 
+**Diagnosing a probe that has stopped reading.** The bus tells you
+everything from the Pi: `cat /sys/bus/w1/devices/w1_bus_master*/w1_master_slaves`
+lists what is answering, the kernel re-searches every ten seconds, and
+`dmesg | grep w1` shows every attach. A probe that is on the list but reads
+badly shows `crc=… NO`; one that is off the list is not answering at all.
+Move it to a different terminal, then to the other bus's connector in place
+of a known-good probe: if it never attaches anywhere while the swapped-out
+probe visibly drops off, the sensor or its own lead is dead. Since
+December 2026 `panp.py` shows such a probe as a **dark bar** and leaves it out
+of the keezer mean, so the dash itself says which one it is.
+
+**Fault log.** 2026-12-06: keezer probe 4, `28-012058fbceb5`, silent on the
+bus with the other five fine; silent again on a different terminal and on
+the lager bus in a known-good probe's connector. Sensor dead, to be
+replaced; its serial in the table above is the dead one until then.
+
 ### GPIO, `rpints`
 
 | GPIO | Pin | Direction | Used for |
