@@ -758,6 +758,14 @@ GPIO 20 was high, relay 7's indicator lit and +12 V present at its `NO`
 terminal; pressing keys or moving the desk brought it back and jiggling the
 cable did nothing. So the fault is at the key — a wedge lamp loose in its
 socket, or the lamp spades — not the Pi, the relay or the wiring.
+2026-12-06: the `AUTO` lamp, same signature: GPIO 19 high, relay 8's
+indicator lit, relay clicks when pulsed, +12 V at its `NO` terminal, and the
+`NORM` and `PURSUIT` lamps light when driven from the Pi with the dash left
+in Auto, which clears the shared +12 V feed and 0 V return. Two keys from
+the same NOS batch failing at the lamp end suggests the wedge lamps sit
+loosely in their holders; reseat all four when one is opened. The test
+that separates key from shared wiring is to drive the other two lamp pins
+(GPIO 20, 12) high for a few seconds from a root shell without changing mode.
 
 ![The backs of the four PANP switches: Pursuit, Norm, Auto, Power](images/hw-panp-buttons-back.jpg)
 
